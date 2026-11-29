@@ -1,0 +1,1 @@
+export func subtract(num1: float, num2: float): float {}

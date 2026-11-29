@@ -1,0 +1,9 @@
+export static foo: int = 5;
+
+export func add() {
+    let x = 5;
+}
+
+export interface ToString {}
+
+export struct Person {}
