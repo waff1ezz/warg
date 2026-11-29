@@ -15,6 +15,7 @@ pub struct SemanticError<'src> {
 pub enum SemanticErrorKind<'src> {
     UnresolvedSymbol(&'src str),
     ForbiddenSymbolRedeclaration(&'src str),
+    SymbolNotExported(&'src str, &'src str),
 }
 
 impl<'src> Error for SemanticError<'src> {
@@ -38,6 +39,10 @@ impl<'src> Error for SemanticError<'src> {
 
             SemanticErrorKind::ForbiddenSymbolRedeclaration(name) => {
                 format!("{}: forbidden symbol redeclaration: '{name}'", error_label())
+            }
+
+            SemanticErrorKind::SymbolNotExported(module, symbol_name) => {
+                format!("{}: module '{module}' has no exported member: '{symbol_name}'", error_label())
             }
         };
 
