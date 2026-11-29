@@ -47,8 +47,6 @@ impl Project {
                     false
                 );
             }
-
-            dbg!(&module);
         }
     }
 
