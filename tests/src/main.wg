@@ -2,4 +2,6 @@ import Person, add, ToString, foo from src.add;
 
 func main() {
     add();
+
+    new Person();
 }
