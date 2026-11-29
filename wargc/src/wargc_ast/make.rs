@@ -37,9 +37,6 @@ impl File {
             );
         }
 
-        Ast {
-            nodes,
-            symbol_table: HashMap::new(),
-        }
+        Ast { nodes }
     }
 }
