@@ -13,7 +13,9 @@ impl Ast {
         for node in nodes {
             match node {
                 Node::Block(block_stmt) => {
-                    return Self::find_symbol(&block_stmt.members, symbol_id);
+                    if let Some(symbol) = Self::find_symbol(&block_stmt.members, symbol_id) {
+                        return Some(symbol);
+                    }
                 }
 
                 Node::For(for_stmt) => {
@@ -21,7 +23,9 @@ impl Ast {
                         return Some(node);
                     }
 
-                    return Self::find_symbol(&for_stmt.body.members, symbol_id);
+                    if let Some(symbol) = Self::find_symbol(&for_stmt.body.members, symbol_id) {
+                        return Some(symbol);
+                    }
                 }
 
                 Node::Function(func_decl) => {
@@ -35,7 +39,9 @@ impl Ast {
                         }
                     }
 
-                    return Self::find_symbol(&func_decl.body.members, symbol_id);
+                    if let Some(symbol) = Self::find_symbol(&func_decl.body.members, symbol_id) {
+                        return Some(symbol);
+                    }
                 }
 
                 Node::Variable(var_decl) => {
@@ -62,7 +68,10 @@ impl Ast {
                     }
                 }
 
-                _ => return None
+                Node::Expression(..) |
+                Node::If(..) |
+                Node::Return(..) |
+                Node::Import(..) => {}
             }
         }
 

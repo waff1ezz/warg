@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use colored::{ColoredString, Colorize};
 use crate::wargc_errors::error::Error;
 use crate::wargc_driver::CONFIG_FILE_NAME;
@@ -58,8 +59,15 @@ impl Error for DriverError {
             std::process::exit(4);
         }
 
-        fn throw_io_error(file: &str, kind: std::io::ErrorKind) -> ! {
-            eprintln!("{}: failed to read file: '{file}'. io: {}", error_label(), kind.to_string());
+        fn throw_io_error(file: &str, kind: ErrorKind) -> ! {
+            let kind = match kind {
+                ErrorKind::NotFound => "not found",
+                ErrorKind::PermissionDenied => "permission denied",
+                ErrorKind::IsADirectory => "not a file",
+                _ => "os unknown"
+            };
+
+            eprintln!("{}: failed to read file: '{file}' - {kind}", error_label());
             std::process::exit(3);
         }
         

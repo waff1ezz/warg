@@ -1,9 +1,5 @@
-func main(x: int) {
+import Person, add, ToString, foo from src.add;
 
-}
-
-func foo(x: int, y: int) {
-    func bar() {
-    
-    }
+func main() {
+    add();
 }

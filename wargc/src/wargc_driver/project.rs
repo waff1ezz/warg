@@ -30,8 +30,7 @@ impl Project {
 
         let mut entry_file = File {
             path: self.entry_point.clone(),
-            source: fs::read_to_string(PathBuf::from(&self.dir)
-                .join(&self.entry_point))
+            source: fs::read_to_string(&self.entry_point)
                 .map_err(|err| DriverError::IO(self.entry_point.to_string_lossy().into_owned(), err))?,
             ast: None
         };
@@ -41,9 +40,7 @@ impl Project {
             self.modules.push(entry_file);
         }
 
-        for module in &mut self.modules {
-            module.resolve_symbols();
-        }
+        self.resolve_symbols();
 
         Ok(())
     }
@@ -130,12 +127,17 @@ impl Project {
             );
         }
 
+        let dir = config_path
+            .parent()
+            .unwrap_or(&*std::env::current_dir().unwrap())
+            .to_path_buf();
+
         Ok(Project {
-            dir: config_path.parent().unwrap_or(&*std::env::current_dir().unwrap()).to_path_buf(),
+            dir: dir.clone(),
             name: String::from(config_props[0]),
             version: String::from(config_props[1]),
-            entry_point: PathBuf::from(config_props[2]),
-            output_dir: PathBuf::from(config_props[3]),
+            entry_point: PathBuf::from(dir.clone()).join(config_props[2]),
+            output_dir: PathBuf::from(dir.clone()).join(config_props[3]),
             modules: vec![],
             visited: HashSet::new(),
         })
