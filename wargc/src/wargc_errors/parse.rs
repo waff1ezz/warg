@@ -72,7 +72,7 @@ impl<'src> Error for ParseError<'src> {
             },
 
             ParseErrorKind::ForbiddenName(name) => {
-                format!("{}: '{}' cannot be used as a symbol name", error_label(), name)
+                format!("{}: '{}' cannot be used as as a self-declared symbol name", error_label(), name)
             }
         };
 
