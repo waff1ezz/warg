@@ -245,12 +245,12 @@ impl File {
 
         let mut last_consumed = '"';
         while let Some((_, char)) = state.iter.next() {
+            last_char_byte_idx += char.len_utf8();
+            state.char += 1;
+
             if char == '"' && last_consumed != '\\' {
                 break;
             }
-
-            last_char_byte_idx += char.len_utf8();
-            state.char += 1;
 
             last_consumed = char;
         }
