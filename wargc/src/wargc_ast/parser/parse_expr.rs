@@ -31,10 +31,6 @@ impl Expr {
 
         if let Some(token) = iter.peek() {
             match token.kind {
-                TokenKind::LeftBrace => {
-                    return left;
-                }
-
                 TokenKind::LeftParentheses => {
                     left = Self::parse_fn_call(file, iter, left);
                     return Self::parse(file, iter, min_pr, Some(left));
@@ -57,6 +53,7 @@ impl Expr {
         while let Some(token) = iter.peek() {
             match token.kind {
                 TokenKind::RightParentheses |
+                TokenKind::RightBrace |
                 TokenKind::RightBracket |
                 TokenKind::Semicolon |
                 TokenKind::Comma => {
@@ -149,6 +146,62 @@ impl Expr {
             callee: Box::new(callee),
             args,
         }
+    }
+
+    fn parse_array_literal(file: &File, iter: &mut Peekable<IntoIter<Token>>) -> Expr {
+        let mut items: Vec<Expr> = vec![];
+
+        loop {
+            if let Some(next) = iter.peek() && matches!(next.kind, TokenKind::RightBrace) {
+                iter.next();
+                break;
+            }
+
+            items.push(
+                Self::parse(file, iter, 1, None)
+            );
+
+            match iter.next() {
+                Some(trailing_token) => {
+                    match trailing_token.kind {
+                        TokenKind::RightBrace => {
+                            return Expr::ArrayLiteral(items)
+                        }
+
+                        TokenKind::Comma => {}
+
+                        _ => {
+                            let err = ParseError {
+                                src: &file.source,
+                                file_path: file.path.clone(),
+                                line: trailing_token.pos.line,
+                                char: trailing_token.pos.char,
+                                length: trailing_token.original_slice(&file.source).chars().count(),
+                                kind: ParseErrorKind::UnexpectedToken(&trailing_token),
+                            };
+
+                            err.throw();
+                        }
+                    }
+                }
+
+                None => {
+                    let pos = file.eof_pos();
+                    let err = ParseError {
+                        src: &file.source,
+                        file_path: file.path.clone(),
+                        line: pos.line,
+                        char: pos.char,
+                        length: 1,
+                        kind: ParseErrorKind::ExpectedToken("}"),
+                    };
+
+                    err.throw();
+                }
+            }
+        }
+
+        Expr::ArrayLiteral(items)
     }
 
     fn parse_property_access(file: &File, iter: &mut Peekable<IntoIter<Token>>, base: Expr) -> Expr {
@@ -247,6 +300,10 @@ impl Expr {
                     token,
                     decl: None
                 }
+            }
+
+            TokenKind::LeftBrace => {
+                Self::parse_array_literal(file, iter)
             }
 
             TokenKind::New => {
