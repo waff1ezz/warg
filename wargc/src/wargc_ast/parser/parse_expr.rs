@@ -31,6 +31,10 @@ impl Expr {
 
         if let Some(token) = iter.peek() {
             match token.kind {
+                TokenKind::LeftBrace => {
+                    return left;
+                }
+
                 TokenKind::LeftParentheses => {
                     left = Self::parse_fn_call(file, iter, left);
                     return Self::parse(file, iter, min_pr, Some(left));
