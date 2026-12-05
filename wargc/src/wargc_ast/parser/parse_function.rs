@@ -4,7 +4,7 @@ use std::iter::Peekable;
 use std::vec::IntoIter;
 use crate::wargc_ast::lexer::{Token, TokenKind};
 use crate::wargc_ast::make::SYMBOL_COUNTER;
-use crate::wargc_ast::node::{BlockStmt, Expr, FuncDecl, FuncParamDecl, SymbolId};
+use crate::wargc_ast::node::{BlockStmt, Expr, FuncDecl, FuncParamDecl, SymbolId, Type};
 
 impl FuncDecl {
     pub fn parse(file: &File, iter: &mut Peekable<IntoIter<Token>>, export_flag: bool) -> FuncDecl {
@@ -27,7 +27,17 @@ impl FuncDecl {
 
             args.push(FuncParamDecl {
                 name: arg_name,
-                data_type,
+                data_type: Type {
+                    name: file.source[data_type.get_span()].to_string(),
+                    is_array: file.source[data_type.get_span()]
+                        .chars()
+                        .rev()
+                        .skip_while(|c| *c == ')')
+                        .next()
+                        .eq(&Some(']')),
+                    symbol_id: None,
+                    expr: Some(data_type),
+                },
                 symbol_id: SymbolId(
                     inc_mutex(&SYMBOL_COUNTER)
                 )
@@ -51,7 +61,23 @@ impl FuncDecl {
 
         FuncDecl {
             name,
-            return_type,
+            return_type: Type {
+                name: match &return_type {
+                    Some(t) => file.source[t.get_span()].to_string(),
+                    None => "void".to_string()
+                },
+                is_array: match &return_type {
+                    Some(t) => file.source[t.get_span()]
+                        .chars()
+                        .rev()
+                        .skip_while(|c| *c == ')')
+                        .next()
+                        .eq(&Some(']')),
+                    None => false
+                },
+                symbol_id: None,
+                expr: return_type,
+            },
             args,
             body,
             exported: export_flag,

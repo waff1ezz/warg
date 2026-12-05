@@ -2,7 +2,7 @@ use std::iter::Peekable;
 use std::vec::IntoIter;
 use crate::wargc_ast::lexer::{Token, TokenKind};
 use crate::wargc_ast::make::SYMBOL_COUNTER;
-use crate::wargc_ast::node::{Expr, StaticVarDecl, SymbolId};
+use crate::wargc_ast::node::{Expr, StaticVarDecl, SymbolId, Type};
 use crate::wargc_driver::File;
 use crate::wargc_util::{expect_token, inc_mutex, verify_symbol_name};
 
@@ -34,7 +34,23 @@ impl StaticVarDecl {
 
         StaticVarDecl {
             name,
-            data_type,
+            data_type: Type {
+                name: match &data_type {
+                    Some(t) => file.source[t.get_span()].to_string(),
+                    None => "<unknown>".to_string()
+                },
+                is_array: match &data_type {
+                    None => false,
+                    Some(t) => file.source[t.get_span()]
+                        .chars()
+                        .rev()
+                        .skip_while(|c| *c == ')')
+                        .next()
+                        .eq(&Some(']')),
+                },
+                expr: data_type,
+                symbol_id: None,
+            },
             value,
             exported: export_flag,
             symbol_id: SymbolId(

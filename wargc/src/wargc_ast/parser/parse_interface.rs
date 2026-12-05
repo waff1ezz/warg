@@ -2,7 +2,7 @@ use std::iter::Peekable;
 use std::vec::IntoIter;
 use crate::wargc_ast::lexer::{Token, TokenKind};
 use crate::wargc_ast::make::SYMBOL_COUNTER;
-use crate::wargc_ast::node::{BlockStmt, Expr, FuncParamDecl, FuncSignatureDecl, InterfaceDecl, StructFieldDecl, SymbolId};
+use crate::wargc_ast::node::{BlockStmt, Expr, FuncParamDecl, FuncSignatureDecl, InterfaceDecl, StructFieldDecl, SymbolId, Type};
 use crate::wargc_driver::File;
 use crate::wargc_errors::error::Error;
 use crate::wargc_errors::parse::{ParseError, ParseErrorKind};
@@ -40,7 +40,17 @@ impl InterfaceDecl {
 
                         args.push(FuncParamDecl {
                             name: arg_name,
-                            data_type,
+                            data_type: Type {
+                                name: file.source[data_type.get_span()].to_string(),
+                                is_array: file.source[data_type.get_span()]
+                                    .chars()
+                                    .rev()
+                                    .skip_while(|c| *c == ')')
+                                    .next()
+                                    .eq(&Some(']')),
+                                expr: Some(data_type),
+                                symbol_id: None,
+                            },
                             symbol_id: SymbolId(
                                 inc_mutex(&SYMBOL_COUNTER)
                             )
@@ -59,7 +69,17 @@ impl InterfaceDecl {
 
                     methods.push(FuncSignatureDecl {
                         name: func_name,
-                        return_type,
+                        return_type: Type {
+                            name: file.source[return_type.get_span()].to_string(),
+                            expr: None,
+                            symbol_id: None,
+                            is_array: file.source[return_type.get_span()]
+                                .chars()
+                                .rev()
+                                .skip_while(|c| *c == ')')
+                                .next()
+                                .eq(&Some(']')),
+                        },
                         args,
                     });
                 }
@@ -75,7 +95,17 @@ impl InterfaceDecl {
 
                     fields.push(StructFieldDecl {
                         name: field_name,
-                        data_type: field_type,
+                        data_type: Type {
+                            name: file.source[field_type.get_span()].to_string(),
+                            is_array: file.source[field_type.get_span()]
+                                .chars()
+                                .rev()
+                                .skip_while(|c| *c == ')')
+                                .next()
+                                .eq(&Some(']')),
+                            expr: Some(field_type),
+                            symbol_id: None,
+                        },
                         symbol_id: SymbolId(
                             inc_mutex(&SYMBOL_COUNTER)
                         )

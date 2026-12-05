@@ -1,12 +1,10 @@
 use std::iter::Peekable;
 use std::vec::IntoIter;
 use crate::wargc_ast::lexer::{Token, TokenKind};
-use crate::wargc_ast::node::{Expr, SymbolId, VarDecl};
+use crate::wargc_ast::node::{Expr, SymbolId, VarDecl, Type};
 use crate::wargc_driver::File;
 use crate::wargc_util::{expect_token, inc_mutex, verify_symbol_name};
-use crate::wargc_ast::make::{SYMBOL_COUNTER, BUILT_IN_SYMBOLS};
-use crate::wargc_errors::error::Error;
-use crate::wargc_errors::parse::{ParseError, ParseErrorKind};
+use crate::wargc_ast::make::{SYMBOL_COUNTER};
 
 impl VarDecl {
     pub fn parse(file: &File, iter: &mut Peekable<IntoIter<Token>>, omit_semicolon: bool) -> VarDecl {
@@ -25,8 +23,9 @@ impl VarDecl {
 
         if let Some(next_token) = iter.peek() && matches!(next_token.kind, TokenKind::Colon) {
             expect_token(file, iter, TokenKind::Colon, ":");
+
+            // min_pr set to 2 so we don't parse '='
             data_type = Some(
-                // min_pr set to 2 so we don't parse '='
                 Expr::parse(file, iter, 2, None)
             );
         } else {
@@ -49,7 +48,23 @@ impl VarDecl {
 
         VarDecl {
             name,
-            data_type,
+            data_type: Type {
+                name: match &data_type {
+                    None => "<unknown>".to_string(),
+                    Some(t) => file.source[t.get_span()].to_string()
+                },
+                is_array: match &data_type {
+                    None => false,
+                    Some(t) => file.source[t.get_span()]
+                        .chars()
+                        .rev()
+                        .skip_while(|c| *c == ')')
+                        .next()
+                        .eq(&Some(']')),
+                },
+                expr: data_type,
+                symbol_id: None,
+            },
             value,
             mutable,
             symbol_id: SymbolId(

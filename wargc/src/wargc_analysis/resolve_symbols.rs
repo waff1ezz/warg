@@ -159,7 +159,7 @@ impl Project {
         }
     }
 
-    fn resolve_expr_symbols(path: &PathBuf, source: &str, resolved_symbols: &mut HashMap<PathBuf, Vec<(String, SymbolId)>>, expr: &mut Expr, ctx: Option<&StructDecl>) {
+    fn resolve_expr_symbols(path: &PathBuf, source: &str, resolved_symbols: &mut HashMap<PathBuf, Vec<(String, SymbolId)>>, expr: &mut Expr) {
         match expr {
             Expr::Identifier { token, decl } => {
                 let used_symbol_name = token.original_slice(source);
@@ -192,7 +192,6 @@ impl Project {
                     source,
                     resolved_symbols,
                     left,
-                    ctx
                 );
 
                 Self::resolve_expr_symbols(
@@ -200,7 +199,6 @@ impl Project {
                     source,
                     resolved_symbols,
                     right,
-                    ctx
                 );
             }
 
@@ -210,17 +208,15 @@ impl Project {
                     source,
                     resolved_symbols,
                     operand,
-                    ctx
                 );
             }
 
-            Expr::FunctionCall { callee, args } => {
+            Expr::FunctionCall { callee, args, .. } => {
                 Self::resolve_expr_symbols(
                     path,
                     source,
                     resolved_symbols,
                     callee,
-                    ctx
                 );
 
                 for func_param in args {
@@ -229,18 +225,16 @@ impl Project {
                         source,
                         resolved_symbols,
                         func_param,
-                        ctx
                     );
                 }
             }
 
-            Expr::Index { base, index } => {
+            Expr::Index { base, index, .. } => {
                 Self::resolve_expr_symbols(
                     path,
                     source,
                     resolved_symbols,
                     base,
-                    ctx
                 );
 
                 if let Some(index) = index {
@@ -249,7 +243,6 @@ impl Project {
                         source,
                         resolved_symbols,
                         index,
-                        ctx
                     );
                 }
             }
@@ -260,17 +253,15 @@ impl Project {
                     source,
                     resolved_symbols,
                     base,
-                    ctx
                 );
             }
 
-            Expr::ConstructorCall { struct_type, args } => {
+            Expr::ConstructorCall { struct_name, args, .. } => {
                 Self::resolve_expr_symbols(
                     path,
                     source,
                     resolved_symbols,
-                    struct_type,
-                    ctx
+                    struct_name,
                 );
 
                 for constructor_args in args {
@@ -279,29 +270,26 @@ impl Project {
                         source,
                         resolved_symbols,
                         constructor_args,
-                        ctx
                     );
                 }
             }
 
-            Expr::Typeof { expr } => {
+            Expr::Typeof { expr, .. } => {
                 Self::resolve_expr_symbols(
                     path,
                     source,
                     resolved_symbols,
                     expr,
-                    ctx
                 );
             }
 
-            Expr::ArrayLiteral(items) => {
+            Expr::ArrayLiteral { items, .. } => {
                 for item in items {
                     Self::resolve_expr_symbols(
                         path,
                         source,
                         resolved_symbols,
                         item,
-                        ctx
                     );
                 }
             }
@@ -329,7 +317,6 @@ impl Project {
                         source,
                         resolved_symbols,
                         expr,
-                        None
                     );
                 }
 
@@ -350,13 +337,12 @@ impl Project {
 
                     scope_symbols_counter += 1;
 
-                    if let Some(return_type) = &mut func_stmt.return_type {
+                    if let Some(return_type) = &mut func_stmt.return_type.expr {
                         Self::resolve_expr_symbols(
                             path,
                             source,
                             resolved_symbols,
                             return_type,
-                            None
                         );
                     }
 
@@ -379,8 +365,7 @@ impl Project {
                             path,
                             source,
                             resolved_symbols,
-                            &mut func_param.data_type,
-                            None
+                            &mut func_param.data_type.expr.as_mut().unwrap(),
                         );
 
                         func_params_counter += 1;
@@ -410,13 +395,12 @@ impl Project {
                         var_decl.symbol_id
                     ));
 
-                    if let Some(data_type) = &mut var_decl.data_type {
+                    if let Some(data_type) = &mut var_decl.data_type.expr {
                         Self::resolve_expr_symbols(
                             path,
                             source,
                             resolved_symbols,
                             data_type,
-                            None
                         );
                     }
 
@@ -426,7 +410,6 @@ impl Project {
                             source,
                             resolved_symbols,
                             value,
-                            None
                         );
                     }
 
@@ -453,7 +436,6 @@ impl Project {
                             source,
                             resolved_symbols,
                             interface,
-                            None
                         );
                     }
 
@@ -516,13 +498,12 @@ impl Project {
                     }
 
                     for method_decl in &mut struct_decl.methods {
-                        if let Some(return_type) = &mut method_decl.return_type {
+                        if let Some(return_type) = &mut method_decl.return_type.expr {
                             Self::resolve_expr_symbols(
                                 path,
                                 source,
                                 resolved_symbols,
                                 return_type,
-                                None
                             );
                         }
 
@@ -539,8 +520,7 @@ impl Project {
                                 path,
                                 source,
                                 resolved_symbols,
-                                &mut func_param.data_type,
-                                None
+                                &mut func_param.data_type.expr.as_mut().unwrap(),
                             );
 
                             func_params_counter += 1;
@@ -634,7 +614,6 @@ impl Project {
                         source,
                         resolved_symbols,
                         &mut if_stmt.condition,
-                        None
                     );
 
                     Self::resolve_scope_symbols(
@@ -662,7 +641,6 @@ impl Project {
                         source,
                         resolved_symbols,
                         &mut return_stmt.value,
-                        None
                     );
                 }
 

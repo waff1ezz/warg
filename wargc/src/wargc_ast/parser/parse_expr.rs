@@ -68,11 +68,13 @@ impl Expr {
             if op_pr >= min_pr {
                 // unwrap because we're sure it's Some (otherwise the program wouldn't enter this iteration)
                 let owned_token = iter.next().unwrap();
+                let right = Self::parse(file, iter, op_pr + 1, None);
 
                 left = Expr::Binary {
+                    span:  left.get_span().start..right.get_span().end,
                     left: Box::from(left),
-                    right: Box::from(Self::parse(file, iter, op_pr + 1, None)),
-                    operator: owned_token
+                    right: Box::from(right),
+                    operator: owned_token,
                 }
             }
 
@@ -86,12 +88,13 @@ impl Expr {
 
     fn parse_fn_call(file: &File, iter: &mut Peekable<IntoIter<Token>>, callee: Expr) -> Expr {
         let mut args: Vec<Expr> = vec![];
+        let last_token: Token;
 
         expect_token(file, iter, TokenKind::LeftParentheses, "(");
 
         loop {
             if let Some(next) = iter.peek() && matches!(next.kind, TokenKind::RightParentheses) {
-                iter.next();
+                last_token = expect_token(file, iter, TokenKind::RightParentheses, ")");
                 break;
             }
 
@@ -104,6 +107,7 @@ impl Expr {
                     match trailing_token.kind {
                         TokenKind::RightParentheses => {
                             return Expr::FunctionCall {
+                                span: callee.get_span().start..trailing_token.span.end,
                                 callee: Box::new(callee),
                                 args,
                             }
@@ -143,17 +147,19 @@ impl Expr {
         }
 
         Expr::FunctionCall {
+            span: callee.get_span().start..last_token.span.end,
             callee: Box::new(callee),
             args,
         }
     }
 
-    fn parse_array_literal(file: &File, iter: &mut Peekable<IntoIter<Token>>) -> Expr {
+    fn parse_array_literal(file: &File, iter: &mut Peekable<IntoIter<Token>>, opening_token: Token) -> Expr {
         let mut items: Vec<Expr> = vec![];
+        let last_token: Token;
 
         loop {
             if let Some(next) = iter.peek() && matches!(next.kind, TokenKind::RightBrace) {
-                iter.next();
+                last_token = expect_token(file, iter, TokenKind::RightBrace, "}");
                 break;
             }
 
@@ -165,7 +171,10 @@ impl Expr {
                 Some(trailing_token) => {
                     match trailing_token.kind {
                         TokenKind::RightBrace => {
-                            return Expr::ArrayLiteral(items)
+                            return Expr::ArrayLiteral {
+                                span: opening_token.span.start..trailing_token.span.end,
+                                items
+                            }
                         }
 
                         TokenKind::Comma => {}
@@ -201,17 +210,20 @@ impl Expr {
             }
         }
 
-        Expr::ArrayLiteral(items)
+        Expr::ArrayLiteral {
+            span: opening_token.span.start..last_token.span.end,
+            items
+        }
     }
 
     fn parse_property_access(file: &File, iter: &mut Peekable<IntoIter<Token>>, base: Expr) -> Expr {
         let dot = expect_token(file, iter, TokenKind::Dot, ".");
+        let prop_name = Self::parse(file, iter, Self::precedence(OpType::Infix(&dot), file), None);
 
         Expr::Property {
+            span: base.get_span().start..prop_name.get_span().end,
             base: Box::new(base),
-            prop_name: Box::new(
-                Self::parse(file, iter, Self::precedence(OpType::Infix(&dot), file), None)
-            )
+            prop_name: Box::new(prop_name),
         }
     }
 
@@ -224,47 +236,15 @@ impl Expr {
             None
         };
 
-        match iter.next() {
-            Some(trailing_token) => {
-                match trailing_token.kind {
-                    TokenKind::RightBracket => {
-                        Expr::Index {
-                            base: Box::new(base),
-                            index: match index {
-                                Some(i) => Some(Box::new(i)),
-                                None => None,
-                            },
-                        }
-                    }
+        let last_token = expect_token(file, iter, TokenKind::RightBracket, "]");
 
-                    _ => {
-                        let err = ParseError {
-                            src: &file.source,
-                            file_path: file.path.clone(),
-                            line: trailing_token.pos.line,
-                            char: trailing_token.pos.char,
-                            length: trailing_token.original_slice(&file.source).chars().count(),
-                            kind: ParseErrorKind::UnexpectedToken(&trailing_token),
-                        };
-
-                        err.throw();
-                    }
-                }
-            }
-
-            None => {
-                let pos = file.eof_pos();
-                let err = ParseError {
-                    src: &file.source,
-                    file_path: file.path.clone(),
-                    line: pos.line,
-                    char: pos.char,
-                    length: 1,
-                    kind: ParseErrorKind::ExpectedToken("]"),
-                };
-
-                err.throw();
-            }
+        Expr::Index {
+            span: base.get_span().start..last_token.span.end,
+            base: Box::new(base),
+            index: match index {
+                Some(i) => Some(Box::new(i)),
+                None => None,
+            },
         }
     }
 
@@ -303,14 +283,15 @@ impl Expr {
             }
 
             TokenKind::LeftBrace => {
-                Self::parse_array_literal(file, iter)
+                Self::parse_array_literal(file, iter, token)
             }
 
             TokenKind::New => {
                 match Self::parse(file, iter, 1, None) {
-                    Expr::FunctionCall { callee, args } => {
+                    Expr::FunctionCall { callee, args, span } => {
                         Expr::ConstructorCall {
-                            struct_type: callee,
+                            struct_name: callee,
+                            span: token.span.start..span.end,
                             args,
                         }
                     }
@@ -336,6 +317,7 @@ impl Expr {
                 expect_token(file, iter, TokenKind::RightParentheses, ")");
 
                 Expr::Typeof {
+                    span: token.span.start..expr.get_span().end,
                     expr: Box::new(expr),
                 }
             }
@@ -345,10 +327,12 @@ impl Expr {
             TokenKind::Ampersand |
             TokenKind::Star => {
                 let pr = Self::precedence(OpType::Prefix(&token), file);
+                let operand = Self::parse(file, iter, pr, None);
 
                 Expr::Unary {
-                    operand: Box::from(Self::parse(file, iter, pr, None)),
-                    operator: token
+                    span: token.span.start..operand.get_span().end,
+                    operand: Box::from(operand),
+                    operator: token,
                 }
             }
 

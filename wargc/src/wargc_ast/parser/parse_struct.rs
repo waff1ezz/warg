@@ -2,7 +2,7 @@ use std::iter::Peekable;
 use std::vec::IntoIter;
 use crate::wargc_ast::lexer::{Token, TokenKind};
 use crate::wargc_ast::make::SYMBOL_COUNTER;
-use crate::wargc_ast::node::{FuncDecl, ConstructorDecl, StructDecl, StructFieldDecl, Expr, FuncParamDecl, BlockStmt, SymbolId};
+use crate::wargc_ast::node::{FuncDecl, ConstructorDecl, StructDecl, StructFieldDecl, Expr, FuncParamDecl, BlockStmt, SymbolId, Type};
 use crate::wargc_driver::File;
 use crate::wargc_errors::error::Error;
 use crate::wargc_errors::parse::{ParseError, ParseErrorKind};
@@ -56,7 +56,17 @@ impl StructDecl {
 
                     fields.push(StructFieldDecl {
                         name: field_name,
-                        data_type: field_type,
+                        data_type: Type {
+                            name: file.source[field_type.get_span()].to_string(),
+                            is_array: file.source[field_type.get_span()]
+                                .chars()
+                                .rev()
+                                .skip_while(|c| *c == ')')
+                                .next()
+                                .eq(&Some(']')),
+                            expr: Some(field_type),
+                            symbol_id: None,
+                        },
                         symbol_id: SymbolId(
                             inc_mutex(&SYMBOL_COUNTER)
                         )
@@ -77,7 +87,17 @@ impl StructDecl {
 
                         args.push(FuncParamDecl {
                             name: arg_name,
-                            data_type,
+                            data_type: Type {
+                                name: file.source[data_type.get_span()].to_string(),
+                                is_array: file.source[data_type.get_span()]
+                                    .chars()
+                                    .rev()
+                                    .skip_while(|c| *c == ')')
+                                    .next()
+                                    .eq(&Some(']')),
+                                expr: Some(data_type),
+                                symbol_id: None,
+                            },
                             symbol_id: SymbolId(
                                 inc_mutex(&SYMBOL_COUNTER)
                             )

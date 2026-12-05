@@ -1,5 +1,6 @@
 use std::iter::Peekable;
 use std::mem::discriminant;
+use std::ops::Range;
 use std::vec::IntoIter;
 use crate::wargc_driver::File;
 use crate::wargc_ast::lexer::{Token, TokenKind};
@@ -130,14 +131,25 @@ impl Node {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct Type {
+    pub name: String,
+    pub expr: Option<Expr>,
+    pub symbol_id: Option<SymbolId>,
+    pub is_array: bool,
+}
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
 pub struct SymbolId(pub usize);
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum Expr {
     NumberLiteral(Token),
     StringLiteral(Token),
-    ArrayLiteral(Vec<Expr>),
+    ArrayLiteral {
+        span: Range<usize>,
+        items: Vec<Expr>
+    },
 
     Identifier {
         token: Token,
@@ -147,36 +159,43 @@ pub enum Expr {
     Binary {
         left: Box<Expr>,
         right: Box<Expr>,
-        operator: Token
+        operator: Token,
+        span: Range<usize>
     },
 
     Unary {
         operand: Box<Expr>,
-        operator: Token
+        operator: Token,
+        span: Range<usize>
     },
 
     FunctionCall {
         callee: Box<Expr>,
         args: Vec<Expr>,
+        span: Range<usize>
     },
 
     Index {
         base: Box<Expr>,
         index: Option<Box<Expr>>,
+        span: Range<usize>
     },
 
     Property {
         base: Box<Expr>,
-        prop_name: Box<Expr>
+        prop_name: Box<Expr>,
+        span: Range<usize>
     },
 
     ConstructorCall {
-        struct_type: Box<Expr>,
+        struct_name: Box<Expr>,
         args: Vec<Expr>,
+        span: Range<usize>
     },
     
     Typeof {
         expr: Box<Expr>,
+        span: Range<usize>
     }
 }
 
@@ -196,17 +215,17 @@ pub struct ForStmt {
 pub struct FuncDecl {
     pub symbol_id: SymbolId,
     pub name: Token,
-    pub return_type: Option<Expr>,
+    pub return_type: Type,
     pub exported: bool,
     pub args: Vec<FuncParamDecl>,
     pub body: BlockStmt,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct FuncParamDecl {
     pub symbol_id: SymbolId,
     pub name: Token,
-    pub data_type: Expr,
+    pub data_type: Type,
 }
 
 #[derive(Debug)]
@@ -231,7 +250,7 @@ pub struct ReturnStmt {
 pub struct VarDecl {
     pub symbol_id: SymbolId,
     pub name: Token,
-    pub data_type: Option<Expr>,
+    pub data_type: Type,
     pub value: Option<Expr>,
     pub mutable: bool
 }
@@ -240,7 +259,7 @@ pub struct VarDecl {
 pub struct StaticVarDecl {
     pub symbol_id: SymbolId,
     pub name: Token,
-    pub data_type: Option<Expr>,
+    pub data_type: Type,
     pub value: Expr,
     pub exported: bool
 }
@@ -260,7 +279,7 @@ pub struct StructDecl {
 pub struct StructFieldDecl {
     pub symbol_id: SymbolId,
     pub name: Token,
-    pub data_type: Expr,
+    pub data_type: Type,
 }
 
 #[derive(Debug)]
@@ -281,6 +300,6 @@ pub struct InterfaceDecl {
 #[derive(Debug)]
 pub struct FuncSignatureDecl {
     pub name: Token,
-    pub return_type: Expr,
+    pub return_type: Type,
     pub args: Vec<FuncParamDecl>,
 }
