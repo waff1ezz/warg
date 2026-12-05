@@ -2,7 +2,7 @@ use std::ops::Range;
 use crate::wargc_ast::node::Node;
 use crate::wargc_util::Position;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct Token {
     pub kind: TokenKind,
     pub pos: Position,
@@ -23,7 +23,7 @@ impl Token {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub enum TokenKind {
     Number,
     Identifier,
