@@ -294,7 +294,20 @@ impl Project {
                 );
             }
 
-            _ => {}
+            Expr::ArrayLiteral(items) => {
+                for item in items {
+                    Self::resolve_expr_symbols(
+                        path,
+                        source,
+                        resolved_symbols,
+                        item,
+                        ctx
+                    );
+                }
+            }
+
+            Expr::NumberLiteral(_) |
+            Expr::StringLiteral(_) => {}
         }
     }
 

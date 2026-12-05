@@ -137,6 +137,7 @@ pub struct SymbolId(pub usize);
 pub enum Expr {
     NumberLiteral(Token),
     StringLiteral(Token),
+    ArrayLiteral(Vec<Expr>),
 
     Identifier {
         token: Token,
