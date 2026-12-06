@@ -2,7 +2,7 @@ use std::ops::Range;
 use crate::wargc_ast::node::Node;
 use crate::wargc_util::Position;
 
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Token {
     pub kind: TokenKind,
     pub pos: Position,
