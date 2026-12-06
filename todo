@@ -1,0 +1,4 @@
+1. symbols can be redeclared even though already imported
+2. self assignment on initialization let x = x;
+3. lexer doesn't recognize << and >>
+4. variables can be declared with neither type nor initialization value
