@@ -17,6 +17,9 @@ pub enum SemanticErrorKind<'src> {
     ForbiddenSymbolRedeclaration(&'src str),
     SymbolNotExported(&'src str, &'src str),
     IncompatibleType(&'src str, &'src str),
+    TypeUsedAsExpression(&'src str),
+    NoMatchForOperatorUnary(&'src str, &'src str),
+    NoMatchForOperatorBinary(&'src str, &'src str, &'src str),
 }
 
 impl<'src> Error for SemanticError<'src> {
@@ -47,7 +50,19 @@ impl<'src> Error for SemanticError<'src> {
             }
 
             SemanticErrorKind::IncompatibleType(expected, given) => {
-                format!("{}: failed conversion between incompatible types '{expected}' and '{given}'", error_label())
+                format!("{}: failed conversion between incompatible types '{given}' and expected '{expected}'", error_label())
+            }
+
+            SemanticErrorKind::TypeUsedAsExpression(name) => {
+                format!("{}: type '{name}' cannot be used as expression", error_label())
+            }
+
+            SemanticErrorKind::NoMatchForOperatorUnary(operator, type_name) => {
+                format!("{}: no match for unary operator '{operator}' for operand type '{type_name}'", error_label())
+            }
+
+            SemanticErrorKind::NoMatchForOperatorBinary(operator, left_type_name, right_type_name) => {
+                format!("{}: no match for unary operator '{operator}' for operand types '{left_type_name}' and '{right_type_name}'", error_label())
             }
         };
 
