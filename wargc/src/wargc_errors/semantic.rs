@@ -62,7 +62,7 @@ impl<'src> Error for SemanticError<'src> {
             }
 
             SemanticErrorKind::NoMatchForOperatorBinary(operator, left_type_name, right_type_name) => {
-                format!("{}: no match for unary operator '{operator}' for operand types '{left_type_name}' and '{right_type_name}'", error_label())
+                format!("{}: no match for binary operator '{operator}' for operand types '{left_type_name}' and '{right_type_name}'", error_label())
             }
         };
 
