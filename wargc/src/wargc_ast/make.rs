@@ -6,7 +6,7 @@ use crate::wargc_ast::node::{Node, SymbolId};
 use crate::wargc_driver::File;
 
 pub static SYMBOL_COUNTER: Mutex<usize> = Mutex::new(0);
-pub static BUILT_IN_SYMBOLS: [&str; 8] = [
+pub static BUILT_IN_SYMBOLS: [&str; 9] = [
     "true",
     "false",
     "println",
@@ -14,7 +14,8 @@ pub static BUILT_IN_SYMBOLS: [&str; 8] = [
     "int",
     "float",
     "bool",
-    "null"
+    "null",
+    "void"
 ];
 
 impl File {
