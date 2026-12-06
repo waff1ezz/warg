@@ -590,6 +590,22 @@ impl Project {
                         continue;
                     }
 
+                    if let Some(data_type) = &mut var_decl.data_type.expr {
+                        Self::resolve_expr_symbols(
+                            path,
+                            source,
+                            resolved_symbols,
+                            data_type,
+                        );
+                    }
+
+                    Self::resolve_expr_symbols(
+                        path,
+                        source,
+                        resolved_symbols,
+                        &mut var_decl.value,
+                    );
+
                     scope_symbols_counter += 1;
                 }
 
