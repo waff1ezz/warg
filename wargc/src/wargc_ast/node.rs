@@ -131,7 +131,7 @@ impl Node {
     }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Type {
     pub name: String,
     pub expr: Option<Expr>,
@@ -142,7 +142,7 @@ pub struct Type {
 #[derive(Debug, PartialEq, Eq, Clone, Copy, Hash)]
 pub struct SymbolId(pub usize);
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Expr {
     NumberLiteral(Token),
     StringLiteral(Token),
