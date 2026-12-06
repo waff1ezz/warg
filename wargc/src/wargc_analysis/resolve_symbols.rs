@@ -93,15 +93,13 @@ impl Project {
                             for member in &import_stmt.members {
                                 let mut throw_not_exported = false;
 
-                                // inside a block because borrow check is hallucinating
-                                let maybe_imported_symbol_decl = {
-                                    resolved_symbols
-                                        .get(&mod_path)
-                                        .unwrap()
-                                        .iter()
-                                        .find(|s| s.0 == member.original_slice(&module.source))
-                                        .cloned()
-                                };
+                                let maybe_imported_symbol_decl = resolved_symbols
+                                    .get(&mod_path)
+                                    .unwrap()
+                                    .iter()
+                                    .find(|s| s.0 == member.original_slice(&module.source))
+                                    .cloned();
+
 
                                 if let Some(imported_symbol_decl) = maybe_imported_symbol_decl {
                                     // we unwrap because paths are already checked by parser
