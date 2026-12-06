@@ -41,6 +41,7 @@ impl Project {
         }
 
         self.resolve_symbols();
+        self.resolve_types();
 
         Ok(())
     }
